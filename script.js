@@ -1,3 +1,5 @@
+const STORAGE_KEY = "ayvo-light-settings";
+
 async function loadLights() {
   const response = await fetch("./lights.json");
 
@@ -6,10 +8,21 @@ async function loadLights() {
   }
 
   const data = await response.json();
-  renderRooms(data.rooms);
+
+  let savedLights = {};
+
+  try {
+    savedLights = JSON.parse(
+      localStorage.getItem(STORAGE_KEY)
+    ) || {};
+  } catch (error) {
+    console.error("Gespeicherte Daten konnten nicht gelesen werden.", error);
+  }
+
+  renderRooms(data.rooms, savedLights);
 }
 
-function renderRooms(rooms) {
+function renderRooms(rooms, savedLights) {
   const roomsContainer = document.querySelector("#rooms");
   roomsContainer.innerHTML = "";
 
@@ -49,18 +62,56 @@ function renderRooms(rooms) {
         `${lightData.name} Helligkeit`
       );
 
-      let isOn = lightData.on;
-      let level = lightData.brightness;
+      const storageId = `${room.name}::${lightData.name}`;
+      const saved = savedLights[storageId];
+
+      let level = saved
+        ? Number(saved.brightness)
+        : lightData.brightness;
+
+      if (!Number.isFinite(level)) {
+        level = lightData.brightness;
+      }
+
+      level = Math.max(0, Math.min(100, level));
+
+      let isOn = saved
+        ? saved.on === true && level > 0
+        : lightData.on && level > 0;
+
+      if (!isOn) {
+        level = 0;
+      }
+
+      function saveLight() {
+        savedLights[storageId] = {
+          on: isOn,
+          brightness: level
+        };
+
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(savedLights)
+          );
+        } catch (error) {
+          console.error("Speichern fehlgeschlagen:", error);
+        }
+      }
 
       function updateLight() {
         isOn = level > 0;
+
         status.textContent = isOn
           ? "Status: Eingeschaltet"
           : "Status: Ausgeschaltet";
 
         brightness.textContent = level;
         slider.value = level;
+
         light.setAttribute("aria-pressed", String(isOn));
+
+        saveLight();
       }
 
       function toggleLight() {
