@@ -4,7 +4,7 @@ async function loadLights() {
   const response = await fetch("./lights.json");
 
   if (!response.ok) {
-    throw new Error("Die Lichtdaten konnten nicht geladen werden.");
+    throw new Error("Lichtdaten konnten nicht geladen werden.");
   }
 
   const data = await response.json();
@@ -13,10 +13,10 @@ async function loadLights() {
 
   try {
     savedLights = JSON.parse(
-      localStorage.getItem(STORAGE_KEY)
-    ) || {};
+      localStorage.getItem(STORAGE_KEY) || "{}"
+    );
   } catch (error) {
-    console.error("Gespeicherte Daten konnten nicht gelesen werden.", error);
+    console.error("Fehler beim Lesen der Speicherung:", error);
   }
 
   renderRooms(data.rooms, savedLights);
@@ -47,7 +47,6 @@ function renderRooms(rooms, savedLights) {
       status.className = "status";
 
       const label = document.createElement("label");
-      label.className = "brightness-label";
       label.textContent = "Helligkeit: ";
 
       const brightness = document.createElement("span");
@@ -67,21 +66,17 @@ function renderRooms(rooms, savedLights) {
 
       let level = saved
         ? Number(saved.brightness)
-        : lightData.brightness;
+        : Number(lightData.brightness);
 
       if (!Number.isFinite(level)) {
-        level = lightData.brightness;
+        level = 0;
       }
 
       level = Math.max(0, Math.min(100, level));
 
       let isOn = saved
         ? saved.on === true && level > 0
-        : lightData.on && level > 0;
-
-      if (!isOn) {
-        level = 0;
-      }
+        : lightData.on === true && level > 0;
 
       function saveLight() {
         savedLights[storageId] = {
@@ -95,13 +90,11 @@ function renderRooms(rooms, savedLights) {
             JSON.stringify(savedLights)
           );
         } catch (error) {
-          console.error("Speichern fehlgeschlagen:", error);
+          console.error("Fehler beim Speichern:", error);
         }
       }
 
       function updateLight() {
-        isOn = level > 0;
-
         status.textContent = isOn
           ? "Status: Eingeschaltet"
           : "Status: Ausgeschaltet";
@@ -116,9 +109,11 @@ function renderRooms(rooms, savedLights) {
 
       function toggleLight() {
         if (isOn) {
+          isOn = false;
           level = 0;
         } else {
-          level = level > 0 ? level : 100;
+          isOn = true;
+          level = 100;
         }
 
         updateLight();
@@ -142,6 +137,7 @@ function renderRooms(rooms, savedLights) {
 
       slider.addEventListener("input", () => {
         level = Number(slider.value);
+        isOn = level > 0;
         updateLight();
       });
 
@@ -156,5 +152,5 @@ function renderRooms(rooms, savedLights) {
 }
 
 loadLights().catch((error) => {
-  console.error("Fehler beim Laden der Lampen:", error);
+  console.error("Fehler beim Laden:", error);
 });
