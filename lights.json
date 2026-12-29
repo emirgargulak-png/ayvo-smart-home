@@ -1,0 +1,39 @@
+{
+  "rooms": [
+    {
+      "name": "Wohnzimmer",
+      "lights": [
+        {
+          "name": "Deckenlicht",
+          "on": true,
+          "brightness": 80
+        },
+        {
+          "name": "Stehlampe",
+          "on": false,
+          "brightness": 0
+        }
+      ]
+    },
+    {
+      "name": "Küche",
+      "lights": [
+        {
+          "name": "Arbeitsplattenlicht",
+          "on": true,
+          "brightness": 100
+        }
+      ]
+    },
+    {
+      "name": "Schlafzimmer",
+      "lights": [
+        {
+          "name": "Nachttischlicht",
+          "on": false,
+          "brightness": 0
+        }
+      ]
+    }
+  ]
+}
