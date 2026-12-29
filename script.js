@@ -1,78 +1,109 @@
-const rooms = [
-  {
-    name: "Wohnzimmer",
-    lights: ["Deckenlicht", "Stehlampe"]
-  },
-  {
-    name: "Küche",
-    lights: ["Arbeitsplattenlicht"]
-  },
-  {
-    name: "Schlafzimmer",
-    lights: ["Nachttischlicht"]
+async function loadLights() {
+  const response = await fetch("./lights.json");
+
+  if (!response.ok) {
+    throw new Error("Die Lichtdaten konnten nicht geladen werden.");
   }
-];
 
-const roomsContainer = document.querySelector("#rooms");
+  const data = await response.json();
+  renderRooms(data.rooms);
+}
 
-rooms.forEach((room) => {
-  const section = document.createElement("section");
-  section.className = "room";
+function renderRooms(rooms) {
+  const roomsContainer = document.querySelector("#rooms");
+  roomsContainer.innerHTML = "";
 
-  const heading = document.createElement("h2");
-  heading.textContent = room.name;
-  section.appendChild(heading);
+  rooms.forEach((room) => {
+    const section = document.createElement("section");
+    section.className = "room";
 
-  room.lights.forEach((lightName) => {
-    const light = document.createElement("div");
-    light.className = "light";
+    const heading = document.createElement("h2");
+    heading.textContent = room.name;
+    section.appendChild(heading);
 
-    const title = document.createElement("h3");
-    title.textContent = lightName;
+    room.lights.forEach((lightData) => {
+      const light = document.createElement("div");
+      light.className = "light";
+      light.tabIndex = 0;
+      light.setAttribute("role", "button");
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Einschalten";
-    button.setAttribute("aria-pressed", "false");
+      const title = document.createElement("h3");
+      title.textContent = lightData.name;
 
-    const status = document.createElement("p");
-    status.className = "status";
-    status.textContent = "Status: Ausgeschaltet";
+      const status = document.createElement("p");
+      status.className = "status";
 
-    const label = document.createElement("label");
-    label.className = "brightness-label";
-    label.textContent = "Helligkeit: ";
+      const label = document.createElement("label");
+      label.className = "brightness-label";
+      label.textContent = "Helligkeit: ";
 
-    const brightness = document.createElement("span");
-    brightness.textContent = "100";
-    label.appendChild(brightness);
-    label.append("%");
+      const brightness = document.createElement("span");
+      label.append(brightness, "%");
 
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.min = "0";
-    slider.max = "100";
-    slider.value = "100";
-    slider.setAttribute("aria-label", `${lightName} Helligkeit`);
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = "0";
+      slider.max = "100";
+      slider.setAttribute(
+        "aria-label",
+        `${lightData.name} Helligkeit`
+      );
 
-    let isOn = false;
+      let isOn = lightData.on;
+      let level = lightData.brightness;
 
-    button.addEventListener("click", () => {
-      isOn = !isOn;
-      button.textContent = isOn ? "Ausschalten" : "Einschalten";
-      button.setAttribute("aria-pressed", String(isOn));
-      status.textContent = isOn
-        ? "Status: Eingeschaltet"
-        : "Status: Ausgeschaltet";
+      function updateLight() {
+        isOn = level > 0;
+        status.textContent = isOn
+          ? "Status: Eingeschaltet"
+          : "Status: Ausgeschaltet";
+
+        brightness.textContent = level;
+        slider.value = level;
+        light.setAttribute("aria-pressed", String(isOn));
+      }
+
+      function toggleLight() {
+        if (isOn) {
+          level = 0;
+        } else {
+          level = level > 0 ? level : 100;
+        }
+
+        updateLight();
+      }
+
+      light.addEventListener("click", (event) => {
+        if (event.target !== slider) {
+          toggleLight();
+        }
+      });
+
+      light.addEventListener("keydown", (event) => {
+        if (
+          event.target === light &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
+          event.preventDefault();
+          toggleLight();
+        }
+      });
+
+      slider.addEventListener("input", () => {
+        level = Number(slider.value);
+        updateLight();
+      });
+
+      light.append(title, status, label, slider);
+      section.appendChild(light);
+
+      updateLight();
     });
 
-    slider.addEventListener("input", () => {
-      brightness.textContent = slider.value;
-    });
-
-    light.append(title, button, status, label, slider);
-    section.appendChild(light);
+    roomsContainer.appendChild(section);
   });
+}
 
-  roomsContainer.appendChild(section);
+loadLights().catch((error) => {
+  console.error("Fehler beim Laden der Lampen:", error);
 });
