@@ -34,6 +34,8 @@ function renderRooms(rooms, savedLights) {
     heading.textContent = room.name;
     section.appendChild(heading);
 
+    const roomLights = [];
+
     room.lights.forEach((lightData) => {
       const light = document.createElement("div");
       light.className = "light";
@@ -78,6 +80,10 @@ function renderRooms(rooms, savedLights) {
         ? saved.on === true && level > 0
         : lightData.on === true && level > 0;
 
+      if (!isOn) {
+        level = 0;
+      }
+
       function saveLight() {
         savedLights[storageId] = {
           on: isOn,
@@ -119,6 +125,14 @@ function renderRooms(rooms, savedLights) {
         updateLight();
       }
 
+      function turnOff() {
+        isOn = false;
+        level = 0;
+        updateLight();
+      }
+
+      roomLights.push(turnOff);
+
       light.addEventListener("click", (event) => {
         if (event.target !== slider) {
           toggleLight();
@@ -147,6 +161,13 @@ function renderRooms(rooms, savedLights) {
       updateLight();
     });
 
+    const allOffButton = document.createElement("button");
+    allOffButton.textContent = "Alle aus";
+    allOffButton.addEventListener("click", () => {
+      roomLights.forEach((turnOffLight) => turnOffLight());
+    });
+
+    section.appendChild(allOffButton);
     roomsContainer.appendChild(section);
   });
 }
